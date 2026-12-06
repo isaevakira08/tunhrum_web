@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рецепты — ТунХрум</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tunhrum.css') }}">
+</head>
+<body>
+<main class="recipes-page">
+    <h1>🍓 Рецепты</h1>
+    <p>Твоя коллекция и рецепты других пользователей</p>
+    <a href="{{ url_for('home') }}">← На главную</a>
+
+    <form method="GET" action="{{ url_for('recipes_page') }}" class="recipe-search">
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Найти блюдо, ингредиент или тег...">
+        <button type="submit">Найти</button>
+    </form>
+
+    <section class="recipes-list">
+    {% for recipe in recipes %}
+        <article class="recipe-card">
+            <h2>{{ recipe["name"] }}</h2>
+            <p class="recipe-category">{{ recipe["category"] or "Другое" }}</p>
+            {% if recipe["tags"] %}
+            <div class="recipe-tags-display">
+                {% for tag in recipe["tags"] %}<span class="recipe-tag">#{{ tag["name"] }}</span>{% endfor %}
+            </div>
+            {% endif %}
+            {% if recipe["description"] %}<p>{{ recipe["description"] }}</p>{% endif %}
+
+            <div class="recipe-match">
+                <p><strong>Есть для рецепта:</strong> {{ recipe["match_count"] }} из {{ recipe["total_count"] }} ингредиентов ({{ recipe["match_percent"] }}%)</p>
+                {% if recipe["missing_ingredients"] %}
+                    <p><strong>Не хватает:</strong></p>
+                    <ul>
+                    {% for ingredient in recipe["missing_ingredients"] %}
+                        <li>
+                            {{ ingredient["name"] }}: не хватает {{ ingredient["shortage"] }} {{ ingredient["unit"] }}
+                            (есть {{ ingredient["available"] }}, нужно {{ ingredient["needed"] }})
+                            {% if ingredient["substitute"] and ingredient["substitute_available"] > 0 %}
+                                <br><small>Можно заменить на {{ ingredient["substitute"] }} — есть {{ ingredient["substitute_available"] }} {{ ingredient["unit"] }}</small>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                    </ul>
+                    <form method="POST" action="{{ url_for('add_missing_to_shopping', recipe_id=recipe['id']) }}">
+                        <button type="submit">Добавить недостающее в покупки</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('cook_recipe', recipe_id=recipe['id']) }}">
+                        <input type="hidden" name="mode" value="available">
+                        <button type="submit">🍲 Приготовить из того, что есть</button>
+                    </form>
+                    <details>
+                        <summary>Пропустить отдельные ингредиенты</summary>
+                        <form method="POST" action="{{ url_for('cook_recipe', recipe_id=recipe['id']) }}">
+                            <input type="hidden" name="mode" value="skip">
+                            {% for ingredient in recipe["missing_ingredients"] %}
+                                <label><input type="checkbox" name="skip_ingredient_ids" value="{{ ingredient['ingredient_id'] }}"> Не добавлять {{ ingredient["name"] }}</label><br>
+                            {% endfor %}
+                            <button type="submit">Приготовить без выбранных</button>
+                        </form>
+                    </details>
+                {% else %}
+                    <p>✨ Все ингредиенты есть — можно приготовить!</p>
+                    <form method="POST" action="{{ url_for('cook_recipe', recipe_id=recipe['id']) }}">
+                        <input type="hidden" name="mode" value="full">
+                        <button type="submit">🍲 Приготовить</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <h3>Ингредиенты</h3>
+            <ul>
+            {% for ingredient in recipe["ingredients"] %}
+                <li>{{ ingredient["name"] }} — {{ ingredient["quantity"] }} {{ ingredient["unit"] }}
+                    {% if ingredient["substitute"] %}<small>(замена: {{ ingredient["substitute"] }})</small>{% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+
+            {% if recipe["id"] in saved_recipe_ids %}
+                <span>♥ В избранном</span>
+            {% else %}
+                <form method="POST" action="{{ url_for('save_recipe', recipe_id=recipe['id']) }}"><button type="submit">♡ В избранное</button></form>
+            {% endif %}
+            {% if recipe["user_id"] == session["user_id"] %}
+                <a href="{{ url_for('edit_recipe', recipe_id=recipe['id']) }}">Редактировать</a>
+                <form method="POST" action="{{ url_for('delete_recipe', recipe_id=recipe['id']) }}" onsubmit="return confirm('Удалить рецепт?')"><button type="submit">Удалить рецепт</button></form>
+            {% endif %}
+        </article>
+    {% else %}
+        <p>Пока рецептов нет 💗</p>
+    {% endfor %}
+    </section>
+</main>
+</body>
+</html>

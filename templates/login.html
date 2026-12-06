@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вход — ТунХрум</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tunhrum.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <h1>ТунХрум</h1>
+        <p class="subtitle">Твой персональный холодильник</p>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="flash {{ category }}">{{ message }}</p>
+        {% endfor %}
+        <form method="post">
+            <label for="email">Электронная почта</label>
+            <input id="email" type="email" name="email" autocomplete="email" required>
+            <label for="password">Пароль</label>
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
+            <button type="submit">Войти</button>
+        </form>
+        <p class="auth-switch">Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a></p>
+    </main>
+</body>
+</html>

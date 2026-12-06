@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Редактирование рецепта — ТунХрум</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tunhrum.css') }}">
+</head>
+<body class="edit-page">
+<main class="form-card edit-card">
+    <h1>Редактирование рецепта</h1>
+    <form method="POST" class="recipe-form">
+        <label>Название блюда</label><input name="name" value="{{ recipe['name'] }}" required>
+        <label>Описание</label><textarea name="description">{{ recipe['description'] }}</textarea>
+        <label>Категория блюда</label><input name="category" value="{{ recipe['category'] or 'Другое' }}" placeholder="Завтрак, суп, десерт...">
+        <label>Срок хранения готового блюда (дней)</label><input type="number" name="shelf_life_days" min="1" max="30" value="{{ recipe['shelf_life_days'] or 3 }}">
+        <label><input type="checkbox" name="is_public" value="1" {% if recipe['is_public'] %}checked{% endif %}> Опубликовать для всех</label>
+        <h3>Ингредиенты</h3>
+        <div id="ingredients-container">
+        {% for ingredient in ingredients %}
+            <div class="ingredient-row">
+                <input name="ingredient_name" value="{{ ingredient['name'] }}" placeholder="Ингредиент" required>
+                <input type="number" name="ingredient_quantity" value="{{ ingredient['quantity'] }}" min="0.01" step="any" required>
+                <input name="ingredient_unit" value="{{ ingredient['unit'] }}" placeholder="г, мл, шт.">
+                <input name="ingredient_substitute" value="{{ ingredient['substitute'] or '' }}" placeholder="Чем можно заменить (необязательно)">
+            </div>
+        {% endfor %}
+        </div>
+        <button type="button" onclick="addIngredientRow()">＋ Ещё ингредиент</button>
+        <button type="submit">Сохранить изменения</button>
+        <a href="{{ url_for('recipes_page') }}">Назад к рецептам</a>
+    </form>
+</main>
+<script>
+function addIngredientRow() {
+    const row = document.createElement('div');
+    row.className = 'ingredient-row';
+    row.innerHTML = '<input name="ingredient_name" placeholder="Ингредиент" required><input type="number" name="ingredient_quantity" value="1" min="0.01" step="any" required><input name="ingredient_unit" placeholder="г, мл, шт."><input name="ingredient_substitute" placeholder="Чем можно заменить (необязательно)">';
+    document.getElementById('ingredients-container').appendChild(row);
+}
+</script>
+</body></html>

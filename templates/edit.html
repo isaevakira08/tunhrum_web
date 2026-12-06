@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Редактирование — ТунХрум</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tunhrum.css') }}">
+</head>
+<body class="edit-page">
+<main class="form-card edit-card">
+    <h1>Редактирование продукта</h1>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
+    <form method="post" class="product-form">
+        <div><label for="food">Название</label><input id="food" type="text" name="food" value="{{ product['nazvanie'] }}" required></div>
+        <div><label for="kolvo">Количество</label><input id="kolvo" type="number" step="any" min="0.01" name="kolvo" value="{{ product['kolichestvo'] }}" required></div>
+        <div><label for="meraizmerenia">Единица измерения</label><select id="meraizmerenia" name="meraizmerenia">
+            {% for value, label in [('kg','Килограмм'),('gramm','Грамм'),('parts','Штуки'),('litrs','Литры'),('ml','Миллилитры'),('else','Другое')] %}<option value="{{ value }}" {% if product['meraizmerenia'] == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            {% if product['meraizmerenia'] not in ['kg','gramm','parts','litrs','ml','else'] %}<option value="{{ product['meraizmerenia'] }}" selected>{{ product['meraizmerenia'] }}</option>{% endif %}
+        </select></div>
+        <div><label for="kategoria">Категория</label><select id="kategoria" name="kategoria">
+            {% for value in ['Молочные продукты','Овощи','Фрукты','Полуфабрикаты','Сладкое','Бакалея','Мясо','Рыба','Напитки','Готовое'] %}<option value="{{ value }}" {% if product['kategoria'] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+            {% for category in categories %}<option value="{{ category['name'] }}" {% if product['kategoria'] == category['name'] %}selected{% endif %}>{{ category['name'] }}</option>{% endfor %}
+            {% if product['kategoria'] and product['kategoria'] not in ['Молочные продукты','Овощи','Фрукты','Полуфабрикаты','Сладкое','Бакалея','Мясо','Рыба','Напитки','Готовое'] %}<option value="{{ product['kategoria'] }}" selected>{{ product['kategoria'] }}</option>{% endif %}
+        </select></div>
+        <div><label for="data0">Дата изготовления</label><input id="data0" type="date" name="data0" value="{{ product['data_izgot'] }}"></div>
+        <div><label for="data">Срок годности до</label><input id="data" type="date" name="data" value="{{ product['srok_godn'] }}"></div>
+        <div><label for="storage">Место хранения</label><select id="storage" name="storage">{% for value in ['Холодильник','Шкаф','Морозилка'] %}<option value="{{ value }}" {% if product['storage'] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+        <button type="submit">Сохранить изменения</button><a class="back-link" href="{{ url_for('home') }}">Вернуться к холодильнику</a>
+    </form>
+</main></body></html>

@@ -1,0 +1,24 @@
+[
+    {
+        "nazvanie": "пельмени",
+        "kategoria": "milk",
+        "kolichestvo": 1.0,
+        "meraizmerenia": "kg",
+        "data_izgot": "2026-08-31",
+        "srok_godn": "2026-11-11",
+        "ostalos": 0,
+        "storage": "Морозилка",
+        "data_dobavl": "2026-11-11"
+    },
+    {
+        "nazvanie": "шоколадка",
+        "kategoria": "grocery",
+        "kolichestvo": 1.0,
+        "meraizmerenia": "parts",
+        "data_izgot": "",
+        "srok_godn": "",
+        "ostalos": null,
+        "storage": "Шкаф",
+        "data_dobavl": "2026-11-11"
+    }
+]

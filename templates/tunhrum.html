@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Ваш персональный холодильник онлайн">
+    <title>ТунХрум — мой холодильник</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='tunhrum.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div><h1>ТунХрум</h1><p class="subtitle">Мой холодильник</p></div>
+    <div class="user-panel"><span>{{ session.get('user_email') }}</span><form action="{{ url_for('logout') }}" method="post"><button class="button-secondary" type="submit">Выйти</button></form></div>
+    <a href="{{ url_for('recipes_page') }}" class="recipes-link"><p>🍓 Рецепты</p></a>
+</header>
+{% for category, message in get_flashed_messages(with_categories=true) %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
+<main>
+    <section class="storage-grid">
+    {% for title, items in [('Холодильник', holodil), ('Шкаф', shkaf), ('Морозилка', morozilka)] %}
+        <section class="storage-card"><h2>{{ title }}</h2>
+        {% if items %}<ul class="product-list">
+            {% for product in items %}
+            <li class="product-item {% if product['ostalos'] is none %}unknown{% elif product['ostalos'] > 3 %}fresh{% elif product['ostalos'] >= 0 %}warning{% else %}expired{% endif %}">
+                <div class="product-info"><strong>{{ product['nazvanie'] }}</strong><span>{{ product['kolichestvo'] }} {{ product['meraizmerenia'] }}</span>
+                {% if product['ostalos'] is none %}<small>Нет данных о сроке годности</small>{% elif product['ostalos'] > 3 %}<small>Свежее! Осталось {{ product['ostalos'] }} дн.</small>{% elif product['ostalos'] >= 1 %}<small>Скоро пропадёт! Осталось {{ product['ostalos'] }} дн.</small>{% elif product['ostalos'] == 0 %}<small>Последний день!</small>{% else %}<small>Просрочено на {{ product['ostalos'] | abs }} дн.</small>{% endif %}</div>
+                <div class="product-actions"><a href="{{ url_for('edit', product_id=product['id']) }}">Изменить</a><form action="{{ url_for('delete', product_id=product['id']) }}" method="post"><button class="delete-button" type="submit">Удалить</button></form></div>
+            </li>
+            {% endfor %}
+        </ul>{% else %}<p class="empty-state">Пока здесь пусто</p>{% endif %}
+        </section>
+    {% endfor %}
+    </section>
+
+    <section class="shopping-section"><h2>🛒 Список покупок</h2>
+        <form method="POST" action="{{ url_for('add_shopping') }}" class="shopping-form">
+            <input type="text" name="name" placeholder="Что нужно купить?" required>
+            <input type="number" name="quantity" placeholder="Количество" value="1" min="0.01" step="any" required>
+            <input type="text" name="unit" placeholder="шт., кг, л...">
+            <button type="submit">Добавить</button>
+        </form>
+        <div class="shopping-items">
+        {% for item in shopping_items %}<div class="shopping-item {% if item['is_done'] %}completed{% endif %}">
+            <form method="POST" action="{{ url_for('toggle_shopping', item_id=item['id']) }}"><button type="submit">{% if item['is_done'] %}✓{% else %}○{% endif %}</button></form>
+            <span>{{ item['name'] }} — {{ item['quantity'] }} {{ item['unit'] }}</span>
+            <form method="POST" action="{{ url_for('delete_shopping', item_id=item['id']) }}"><button type="submit">✕</button></form>
+        </div>{% else %}<p>Пока список пуст 💗</p>{% endfor %}
+        </div>
+    </section>
+
+    <section class="recipes-section"><h2>🍓 Мои рецепты</h2>
+        <form method="POST" action="{{ url_for('add_recipe') }}" class="recipe-form">
+            <input type="text" name="name" placeholder="Название блюда" required>
+            <textarea name="description" placeholder="Описание блюда"></textarea>
+            <input type="text" name="category" placeholder="Категория: завтрак, суп, десерт..." value="Другое">
+            <label>Сколько дней хранить готовое блюдо?</label><input type="number" name="shelf_life_days" min="1" max="30" value="3">
+            <label class="recipe-visibility"><input type="checkbox" name="is_public" value="1"> Опубликовать рецепт для всех пользователей 🌍</label>
+            <h3>Ингредиенты</h3>
+            <div id="ingredients-container"><div class="ingredient-row">
+                <input type="text" name="ingredient_name" placeholder="Ингредиент" required>
+                <input type="number" name="ingredient_quantity" placeholder="Количество" value="1" min="0.01" step="any" required>
+                <input type="text" name="ingredient_unit" placeholder="г, мл, шт.">
+                <input type="text" name="ingredient_substitute" placeholder="Чем заменить (необязательно)">
+            </div></div>
+            <button type="button" onclick="addIngredientRow()">＋ Ещё ингредиент</button>
+            <div class="recipe-tags"><label for="tag-search">Теги рецепта</label>
+                <input type="text" id="tag-search" placeholder="Найти или добавить тег..." autocomplete="off">
+                <div id="tag-options" class="tag-options">{% for tag in available_tags %}<label class="tag-option"><input type="checkbox" name="tags" value="{{ tag['name'] }}"> {{ tag['name'] }}</label>{% endfor %}</div>
+                <button type="button" id="add-tag-button">＋ Добавить тег</button>
+                <input type="hidden" name="new_tags" id="new-tags"><div id="selected-tags"></div>
+            </div>
+            <button type="submit">Сохранить рецепт</button>
+        </form>
+        <div class="recipes-list">{% for recipe in recipes %}<div class="recipe-card">
+            <h3>{{ recipe['name'] }}</h3><small>{{ recipe['category'] or 'Другое' }}</small>
+            {% if recipe['id'] in saved_recipe_ids %}<span>♥ В избранном</span>{% else %}<form method="POST" action="{{ url_for('save_recipe', recipe_id=recipe['id']) }}"><button type="submit">♡ В избранное</button></form>{% endif %}
+            {% if recipe['description'] %}<p>{{ recipe['description'] }}</p>{% endif %}
+            {% if recipe['ingredients'] %}<p>Ингредиенты:</p><ul>{% for ingredient in recipe['ingredients'] %}<li>{{ ingredient['name'] }} — {{ ingredient['quantity'] }} {{ ingredient['unit'] }}</li>{% endfor %}</ul>{% endif %}
+        </div>{% else %}<p>Здесь пока пусто. Добавь свой первый рецепт 💗</p>{% endfor %}</div>
+    </section>
+
+    <form method="GET" action="/"><input type="text" name="q" placeholder="Найти продукт..." value="{{ request.args.get('q', '') }}"><button type="submit">Найти</button></form>
+    <section class="form-card"><h2>Добавить продукт</h2>
+        <form method="post" class="product-form">
+            <div><label for="food">Продукт</label><input type="text" id="food" name="food" placeholder="Например, молоко" required></div>
+            <div><label for="kategoria">Категория</label><select id="kategoria" name="kategoria" required>
+                <option value="" selected disabled>Выберите категорию</option><option value="__add_new__">＋ Добавить новое</option>
+                {% for value in ['Молочные продукты','Овощи','Фрукты','Полуфабрикаты','Сладкое','Бакалея','Мясо','Рыба','Напитки','Готовое'] %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
+                {% for category in categories %}<option value="{{ category['name'] }}">{{ category['name'] }}</option>{% endfor %}
+            </select></div>
+            <div><label for="kolvo">Количество</label><input type="number" id="kolvo" name="kolvo" step="any" min="0.01" required></div>
+            <div><label for="meraizmerenia">Единица измерения</label><select id="meraizmerenia" name="meraizmerenia"><option value="kg">Килограмм</option><option value="gramm">Грамм</option><option value="parts">Штуки</option><option value="litrs">Литры</option><option value="ml">Миллилитры</option><option value="else">Другое</option></select></div>
+            <div><label for="storage">Место хранения</label><select id="storage" name="storage"><option value="Холодильник">Холодильник</option><option value="Шкаф">Шкаф</option><option value="Морозилка">Морозилка</option></select></div>
+            <div><label for="data0">Дата изготовления</label><input type="date" id="data0" name="data0"></div>
+            <div><label for="data">Срок годности до</label><input type="date" id="data" name="data"></div>
+            <button type="submit">Добавить продукт</button>
+        </form>
+    </section>
+</main>
+<script>
+function addIngredientRow() {
+    const row = document.createElement('div'); row.className = 'ingredient-row';
+    row.innerHTML = '<input type="text" name="ingredient_name" placeholder="Ингредиент" required><input type="number" name="ingredient_quantity" placeholder="Количество" value="1" min="0.01" step="any" required><input type="text" name="ingredient_unit" placeholder="г, мл, шт."><input type="text" name="ingredient_substitute" placeholder="Чем заменить (необязательно)">';
+    document.getElementById('ingredients-container').appendChild(row);
+}
+const tagSearch = document.getElementById('tag-search');
+const tagOptions = document.getElementById('tag-options');
+const addTagButton = document.getElementById('add-tag-button');
+const newTagsInput = document.getElementById('new-tags');
+const selectedTags = document.getElementById('selected-tags');
+function updateTags() {
+    const search = tagSearch.value.trim().toLowerCase();
+    tagOptions.querySelectorAll('.tag-option').forEach(option => { option.style.display = option.textContent.trim().toLowerCase().includes(search) ? 'block' : 'none'; });
+}
+tagSearch.addEventListener('input', updateTags);
+addTagButton.addEventListener('click', function() {
+    const name = tagSearch.value.trim(); if (!name) return;
+    const existing = [...tagOptions.querySelectorAll('input[name="tags"]')].some(input => input.value.toLowerCase() === name.toLowerCase());
+    const added = newTagsInput.value.split(',').some(tag => tag.trim().toLowerCase() === name.toLowerCase());
+    if (existing || added) { alert('Такой тег уже существует!'); return; }
+    newTagsInput.value += (newTagsInput.value ? ',' : '') + name;
+    const tag = document.createElement('span'); tag.textContent = '🏷️ ' + name; selectedTags.appendChild(tag);
+    tagSearch.value = ''; updateTags();
+});
+document.getElementById('kategoria').addEventListener('change', function() {
+    if (this.value === '__add_new__') {
+        const name = prompt('Введите название новой категории:');
+        if (name && name.trim()) {
+            const form = document.createElement('form'); form.method = 'POST'; form.action = '{{ url_for("add_category") }}';
+            const input = document.createElement('input'); input.name = 'category_name'; input.value = name.trim();
+            form.appendChild(input); document.body.appendChild(form); form.submit();
+        } else { this.value = ''; }
+    }
+});
+</script>
+</body></html>
